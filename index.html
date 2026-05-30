@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Secret Sol — Cybersecurity Consultancy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --red:#D72638;--red2:#FF3B4E;--red-glow:rgba(215,38,56,0.6);
+  --blue:#00D4FF;--blue2:#0099CC;--blue-glow:rgba(0,212,255,0.5);
+  --white:#FFFFFF;--black:#030610;--black2:#070d1a;
+  --cyan:#00FFD4;--cyan-glow:rgba(0,255,212,0.4);
+  --font-h:'Orbitron',monospace;
+  --font-b:'Rajdhani',sans-serif;
+  --font-m:'Share Tech Mono',monospace;
+}
+body{font-family:var(--font-b);background:var(--black);color:var(--white);overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+#cur{position:fixed;width:8px;height:8px;background:var(--red2);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .15s,height .15s}
+#cur-ring{position:fixed;width:36px;height:36px;border:1px solid var(--blue);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .12s ease;opacity:.7}
+#cur-trail{position:fixed;width:60px;height:60px;border:1px solid rgba(0,212,255,0.2);border-radius:50%;pointer-events:none;z-index:9997;transform:translate(-50%,-50%);transition:all .25s ease}
+
+/* CANVAS */
+#three-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* SCANLINES */
+body::after{
+  content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  animation:scan 8s linear infinite;
+}
+@keyframes scan{0%{background-position:0 0}100%{background-position:0 100%}}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.9rem 3rem;
+  background:rgba(3,6,16,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,212,255,0.15);
+}
+nav::before{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent);
+  opacity:.5;
+}
+.nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.nav-logo img{height:38px;width:38px;object-fit:cover;border-radius:6px;border:1px solid rgba(0,212,255,0.4);box-shadow:0 0 12px rgba(0,212,255,0.3)}
+.nav-logo-text{font-family:var(--font-h);font-size:.85rem;font-weight:700;color:var(--white);letter-spacing:.08em}
+.nav-logo-text span{color:var(--red2)}
+.nav-links{display:flex;align-items:center;gap:2rem;list-style:none}
+.nav-links a{font-size:12px;font-weight:500;color:rgba(255,255,255,0.5);text-decoration:none;letter-spacing:.1em;text-transform:uppercase;transition:color .2s;font-family:var(--font-m)}
+.nav-links a:hover{color:var(--blue)}
+.nav-cta{
+  background:transparent;border:1px solid var(--red2);color:var(--red2)!important;
+  padding:7px 18px;border-radius:4px;font-weight:600!important;
+  position:relative;overflow:hidden;
+  transition:color .2s!important,box-shadow .2s!important;
+}
+.nav-cta::before{content:'';position:absolute;inset:0;background:var(--red2);transform:scaleX(0);transform-origin:left;transition:transform .25s;z-index:-1}
+.nav-cta:hover::before{transform:scaleX(1)}
+.nav-cta:hover{color:white!important;box-shadow:0 0 20px var(--red-glow)!important}
+
+/* HERO */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:flex-start;
+  padding:8rem 3rem 4rem;position:relative;z-index:2;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  border:1px solid rgba(0,212,255,0.3);
+  background:rgba(0,212,255,0.05);
+  padding:5px 14px 5px 8px;border-radius:3px;
+  margin-bottom:2rem;
+  font-family:var(--font-m);font-size:11px;letter-spacing:.15em;
+  color:var(--blue);text-transform:uppercase;
+  animation:fadeUp .6s .2s both;
+}
+.hero-eyebrow-dot{width:6px;height:6px;background:var(--red2);border-radius:50%;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 6px var(--red2)}50%{opacity:.3;box-shadow:none}}
+
+.hero h1{
+  font-family:var(--font-h);font-size:clamp(2.2rem,5.5vw,4.5rem);
+  font-weight:900;line-height:1.05;margin-bottom:1.5rem;
+  animation:fadeUp .7s .35s both;
+}
+.hero h1 .line-ghost{
+  color:transparent;
+  -webkit-text-stroke:1px rgba(255,255,255,0.2);
+  display:block;
+}
+.hero h1 .line-red{color:var(--red2);display:block;text-shadow:0 0 40px var(--red-glow)}
+.hero h1 .line-blue{color:var(--blue);display:block;text-shadow:0 0 40px var(--blue-glow)}
+
+.hero-sub{
+  font-size:1rem;color:rgba(255,255,255,0.45);line-height:1.8;
+  max-width:480px;margin-bottom:2.5rem;font-weight:300;
+  animation:fadeUp .7s .5s both;
+}
+
+.hero-btns{display:flex;gap:1rem;flex-wrap:wrap;animation:fadeUp .7s .65s both}
+
+.btn-holo{
+  position:relative;padding:13px 30px;font-family:var(--font-h);
+  font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  text-decoration:none;border-radius:4px;overflow:hidden;
+  transition:transform .15s,box-shadow .2s;
+}
+.btn-holo:hover{transform:translateY(-2px)}
+
+.btn-primary-h{
+  background:var(--red2);color:white;
+  box-shadow:0 0 20px rgba(215,38,56,0.4);
+  border:1px solid var(--red2);
+}
+.btn-primary-h:hover{box-shadow:0 0 40px var(--red-glow),0 0 80px rgba(215,38,56,0.2)}
+
+.btn-ghost-h{
+  background:transparent;color:var(--blue);
+  border:1px solid rgba(0,212,255,0.5);
+}
+.btn-ghost-h:hover{background:rgba(0,212,255,0.08);box-shadow:0 0 30px var(--blue-glow)}
+.btn-ghost-h i{margin-right:8px}
+
+/* GLITCH BADGE */
+.glitch-wrap{position:absolute;right:3rem;bottom:4rem;text-align:right;animation:fadeUp .7s .9s both}
+.glitch-stat{margin-bottom:1.5rem}
+.glitch-num{
+  font-family:var(--font-h);font-size:2.5rem;font-weight:900;
+  color:white;display:block;line-height:1;
+  text-shadow:2px 0 var(--red2),-2px 0 var(--blue);
+  animation:glitch 4s infinite;
+}
+.glitch-num span{color:var(--red2)}
+@keyframes glitch{
+  0%,90%,100%{text-shadow:2px 0 var(--red2),-2px 0 var(--blue)}
+  91%{text-shadow:4px 0 var(--red2),-4px 0 var(--blue);transform:translateX(-2px)}
+  93%{text-shadow:-4px 0 var(--red2),4px 0 var(--blue);transform:translateX(2px)}
+  95%{text-shadow:2px 0 var(--red2),-2px 0 var(--blue);transform:translateX(0)}
+}
+.glitch-label{font-family:var(--font-m);font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:.15em;text-transform:uppercase}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+
+/* HOLOGRAPHIC DIVIDER */
+.holo-div{
+  position:relative;z-index:2;height:2px;
+  background:linear-gradient(90deg,transparent,var(--red2) 20%,var(--blue) 50%,var(--cyan) 80%,transparent);
+  box-shadow:0 0 20px var(--blue-glow);overflow:hidden;
+}
+.holo-div::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,white,transparent);
+  animation:shimmer 2.5s infinite;
+}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)} }
+
+/* TICKER */
+.ticker{
+  background:rgba(0,0,0,0.6);border-top:1px solid rgba(0,212,255,0.1);
+  border-bottom:1px solid rgba(0,212,255,0.1);
+  padding:10px 0;overflow:hidden;white-space:nowrap;position:relative;z-index:2;
+}
+.ticker-inner{display:inline-flex;animation:tick 25s linear infinite}
+.ticker-item{
+  font-family:var(--font-m);font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;padding:0 2.5rem;
+  color:rgba(0,212,255,0.7);display:inline-flex;align-items:center;gap:12px;
+}
+.ticker-item::after{content:'◆';opacity:.4;color:var(--red2)}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* SECTION BASE */
+.section{padding:6rem 3rem;position:relative;z-index:2}
+.sec-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font-m);font-size:10px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--red2);margin-bottom:1rem;
+}
+.sec-tag::before,.sec-tag::after{content:'//';opacity:.5}
+.sec-h{font-family:var(--font-h);font-size:clamp(1.6rem,3vw,2.4rem);font-weight:900;line-height:1.1;margin-bottom:1rem}
+.sec-sub{font-size:15px;color:rgba(255,255,255,0.4);line-height:1.8;max-width:500px;font-weight:300}
+
+/* SERVICES SECTION */
+.services-sec{background:var(--black2)}
+.services-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:1px;margin-top:3rem;background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.1);border-radius:8px;overflow:hidden}
+.srv-card{
+  background:rgba(7,13,26,0.95);padding:2rem;
+  position:relative;overflow:hidden;
+  transition:background .3s;
+}
+.srv-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--red2),transparent);
+  transform:scaleX(0);transform-origin:left;transition:transform .4s;
+}
+.srv-card:hover::before{transform:scaleX(1)}
+.srv-card:hover{background:rgba(215,38,56,0.04)}
+.srv-card::after{
+  content:attr(data-num);position:absolute;right:1.5rem;bottom:1rem;
+  font-family:var(--font-h);font-size:4rem;font-weight:900;
+  color:rgba(255,255,255,0.03);line-height:1;
+}
+.srv-icon{
+  width:44px;height:44px;border-radius:6px;margin-bottom:1.25rem;
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  background:rgba(215,38,56,0.15);border:1px solid rgba(215,38,56,0.3);
+  color:var(--red2);transition:all .3s;box-shadow:0 0 15px rgba(215,38,56,0.1);
+}
+.srv-card:hover .srv-icon{background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.4);color:var(--blue);box-shadow:0 0 20px var(--blue-glow)}
+.srv-title{font-family:var(--font-h);font-size:.8rem;font-weight:700;margin-bottom:.6rem;color:white;letter-spacing:.05em}
+.srv-desc{font-size:13.5px;color:rgba(255,255,255,0.35);line-height:1.7;margin-bottom:1rem}
+.srv-tags{display:flex;flex-wrap:wrap;gap:5px}
+.stag{font-family:var(--font-m);font-size:10px;padding:3px 9px;border:1px solid rgba(0,212,255,0.2);border-radius:2px;color:rgba(0,212,255,0.5)}
+
+/* DELIVERABLES */
+.del-sec{background:var(--black)}
+.del-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:3rem}
+.del-card{
+  border:1px solid rgba(0,212,255,0.08);border-radius:6px;
+  padding:1.4rem;background:rgba(0,212,255,0.02);
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.del-card::before{content:'';position:absolute;top:0;left:0;width:2px;height:0;background:linear-gradient(180deg,var(--blue),var(--cyan));transition:height .3s}
+.del-card:hover::before{height:100%}
+.del-card:hover{border-color:rgba(0,212,255,0.25);background:rgba(0,212,255,0.04);transform:translateX(4px)}
+.del-icon{width:36px;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:rgba(215,38,56,0.12);border:1px solid rgba(215,38,56,0.25);color:var(--red2);font-size:14px;margin-bottom:.75rem}
+.del-name{font-size:13.5px;font-weight:600;color:white;margin-bottom:.3rem;font-family:var(--font-b)}
+.del-desc{font-size:12px;color:rgba(255,255,255,0.3);line-height:1.6}
+
+/* TRAINING */
+.train-sec{background:var(--black2)}
+.train-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.25rem;margin-top:3rem}
+.train-card{
+  border:1px solid rgba(255,255,255,0.06);border-radius:8px;
+  padding:1.75rem;position:relative;overflow:hidden;
+  transition:border-color .25s,transform .2s;background:rgba(3,6,16,0.8);
+}
+.train-card:hover{border-color:rgba(0,212,255,0.4);transform:translateY(-4px)}
+.train-card-glow{position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,255,0.08),transparent);transition:all .3s}
+.train-card:hover .train-card-glow{background:radial-gradient(circle,rgba(0,212,255,0.15),transparent)}
+.train-emoji{font-size:2rem;display:block;margin-bottom:1rem;filter:drop-shadow(0 0 8px rgba(0,212,255,0.4))}
+.train-title{font-family:var(--font-h);font-size:.75rem;font-weight:700;margin-bottom:.5rem;letter-spacing:.05em}
+.train-desc{font-size:13px;color:rgba(255,255,255,0.35);line-height:1.65;margin-bottom:1rem}
+.train-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.train-list li{font-size:12px;color:rgba(255,255,255,0.4);display:flex;align-items:center;gap:8px;font-family:var(--font-m)}
+.train-list li::before{content:'>';color:var(--blue);flex-shrink:0}
+
+/* AI SECTION */
+.ai-sec{
+  background:var(--black);
+  position:relative;overflow:hidden;
+}
+.ai-sec::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 70% 50%,rgba(215,38,56,0.06) 0%,transparent 60%),
+             radial-gradient(ellipse at 30% 50%,rgba(0,212,255,0.04) 0%,transparent 60%);
+}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:3rem}
+.ai-card{
+  background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);
+  border-radius:8px;padding:1.5rem;transition:all .25s;
+}
+.ai-card:hover{background:rgba(215,38,56,0.05);border-color:rgba(215,38,56,0.3);box-shadow:0 0 30px rgba(215,38,56,0.08)}
+.ai-card-icon{font-size:1.5rem;margin-bottom:.75rem;display:block}
+.ai-card-title{font-family:var(--font-h);font-size:.72rem;font-weight:700;color:white;margin-bottom:.4rem;letter-spacing:.04em}
+.ai-card-desc{font-size:12.5px;color:rgba(255,255,255,0.35);line-height:1.65}
+
+/* WHY US */
+.why-sec{
+  background:var(--black2);
+  border-top:1px solid rgba(0,212,255,0.08);border-bottom:1px solid rgba(0,212,255,0.08);
+}
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:3rem;background:rgba(255,255,255,0.04);border-radius:8px;overflow:hidden}
+.why-item{
+  padding:2rem;background:var(--black2);
+  display:flex;gap:1.25rem;transition:background .2s;
+}
+.why-item:hover{background:rgba(0,212,255,0.03)}
+.why-num{
+  font-family:var(--font-h);font-size:2rem;font-weight:900;
+  color:var(--red2);opacity:.2;line-height:1;flex-shrink:0;
+}
+.why-item:hover .why-num{opacity:.5}
+.why-text h3{font-family:var(--font-h);font-size:.75rem;font-weight:700;color:white;margin-bottom:.5rem;letter-spacing:.06em}
+.why-text p{font-size:13px;color:rgba(255,255,255,0.35);line-height:1.65}
+
+/* STARTUPS */
+.start-sec{
+  background:var(--black);position:relative;overflow:hidden;
+}
+.start-sec::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(215,38,56,0.06) 0%,transparent 50%,rgba(0,212,255,0.04) 100%);
+}
+.start-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-top:3rem;position:relative}
+.start-item{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(215,38,56,0.15);
+  border-radius:6px;padding:1.1rem;display:flex;align-items:center;gap:.75rem;
+  font-size:13.5px;font-weight:600;transition:all .2s;
+}
+.start-item:hover{background:rgba(215,38,56,0.08);border-color:rgba(215,38,56,0.4);box-shadow:0 0 20px rgba(215,38,56,0.1)}
+.start-item i{color:var(--red2);font-size:14px}
+
+/* CONTACT */
+.contact-sec{background:var(--black2);border-top:1px solid rgba(0,212,255,0.08)}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;margin-top:3rem;align-items:start}
+.contact-info{display:flex;flex-direction:column;gap:1.5rem}
+.ci-item{display:flex;align-items:flex-start;gap:1rem}
+.ci-icon{
+  width:42px;height:42px;border-radius:6px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  background:rgba(215,38,56,0.1);border:1px solid rgba(215,38,56,0.25);
+  color:var(--red2);box-shadow:0 0 15px rgba(215,38,56,0.1);
+}
+.ci-label{font-family:var(--font-m);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:3px}
+.ci-val{font-size:14px;color:rgba(255,255,255,0.7);font-weight:500}
+.ci-val a{color:inherit;text-decoration:none;transition:color .2s}
+.ci-val a:hover{color:var(--blue)}
+
+/* FORM */
+.contact-form{display:flex;flex-direction:column;gap:1rem}
+.fg{display:flex;flex-direction:column;gap:.4rem}
+.fg label{font-family:var(--font-m);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:rgba(255,255,255,0.3)}
+.fg input,.fg textarea,.fg select{
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);
+  border-radius:4px;padding:11px 14px;color:white;font-size:14px;
+  font-family:var(--font-b);outline:none;transition:border-color .2s,box-shadow .2s;width:100%;
+}
+.fg input:focus,.fg textarea:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 15px rgba(0,212,255,0.1)}
+.fg select option{background:#0d1120}
+.fg textarea{resize:vertical;min-height:100px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.btn-submit{
+  background:transparent;border:1px solid var(--red2);color:var(--red2);
+  padding:13px 28px;border-radius:4px;font-size:.7rem;font-weight:700;
+  font-family:var(--font-h);letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .25s;position:relative;overflow:hidden;width:100%;
+}
+.btn-submit::before{content:'';position:absolute;inset:0;background:var(--red2);transform:scaleX(0);transform-origin:left;transition:transform .3s;z-index:0}
+.btn-submit:hover::before{transform:scaleX(1)}
+.btn-submit:hover{color:white;box-shadow:0 0 30px var(--red-glow)}
+.btn-submit span,.btn-submit i{position:relative;z-index:1}
+
+/* FOOTER */
+footer{
+  background:var(--black);padding:2rem 3rem;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;
+  border-top:1px solid rgba(0,212,255,0.06);position:relative;z-index:2;
+}
+.footer-logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.footer-logo img{height:30px;width:30px;object-fit:cover;border-radius:4px;border:1px solid rgba(0,212,255,0.3)}
+.footer-logo-text{font-family:var(--font-h);font-size:.75rem;font-weight:700;color:white}
+.footer-logo-text span{color:var(--red2)}
+.footer-links{display:flex;gap:1.5rem;list-style:none}
+.footer-links a{font-family:var(--font-m);font-size:11px;color:rgba(255,255,255,0.25);text-decoration:none;letter-spacing:.1em;text-transform:uppercase;transition:color .2s}
+.footer-links a:hover{color:var(--blue)}
+.footer-copy{font-family:var(--font-m);font-size:11px;color:rgba(255,255,255,0.2)}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* MOBILE */
+@media(max-width:768px){
+  nav{padding:1rem 1.25rem}
+  .nav-links{display:none}
+  .section,.hero{padding:4rem 1.25rem}
+  .hero{padding:7rem 1.25rem 3rem}
+  .hero h1{font-size:2.2rem}
+  .glitch-wrap{position:static;margin-top:3rem;text-align:left;display:flex;gap:2rem}
+  .contact-grid{grid-template-columns:1fr;gap:2rem}
+  .why-grid{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+  footer{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div id="cur-trail"></div>
+<canvas id="three-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <img src="data:image/jpeg;base64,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" alt="AI Secret Sol"/>
+    <div class="nav-logo-text">AI <span>Secret</span> Sol</div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#deliverables">Deliverables</a></li>
+    <li><a href="#training">Training</a></li>
+    <li><a href="#contact" class="nav-cta">Get Quote</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-eyebrow">
+    <span class="hero-eyebrow-dot"></span>
+    AI-Powered Cybersecurity Consultancy — Est. 2024
+  </div>
+  <h1>
+    <span class="line-ghost">Secure Your</span>
+    <span class="line-red">Digital Future.</span>
+    <span class="line-blue">Stay Compliant.</span>
+  </h1>
+  <p class="hero-sub">From GRC frameworks and AI security governance to human firewall training — end-to-end cybersecurity consultancy engineered for the threats of tomorrow.</p>
+  <div class="hero-btns">
+    <a href="#services" class="btn-holo btn-primary-h"><i class="fas fa-arrow-right"></i> &nbsp;Explore Services</a>
+    <a href="#contact" class="btn-holo btn-ghost-h"><i class="fas fa-satellite-dish"></i>Free Consultation</a>
+  </div>
+  <div class="glitch-wrap">
+    <div class="glitch-stat">
+      <span class="glitch-num">5<span>+</span></span>
+      <span class="glitch-label">Service Domains</span>
+    </div>
+    <div class="glitch-stat">
+      <span class="glitch-num">15<span>+</span></span>
+      <span class="glitch-label">Deliverables</span>
+    </div>
+    <div class="glitch-stat">
+      <span class="glitch-num">100<span>%</span></span>
+      <span class="glitch-label">Tailored Solutions</span>
+    </div>
+  </div>
+</section>
+
+<div class="holo-div"></div>
+
+<!-- TICKER -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner">
+    <span class="ticker-item">GRC Consultancy</span>
+    <span class="ticker-item">AI Security</span>
+    <span class="ticker-item">Risk Assessment</span>
+    <span class="ticker-item">ISO 27001</span>
+    <span class="ticker-item">Security Awareness</span>
+    <span class="ticker-item">Deepfake Defense</span>
+    <span class="ticker-item">LLM Policy</span>
+    <span class="ticker-item">Startup Packages</span>
+    <span class="ticker-item">Incident Response</span>
+    <span class="ticker-item">Access Control</span>
+    <span class="ticker-item">AI Governance</span>
+    <span class="ticker-item">GRC Consultancy</span>
+    <span class="ticker-item">AI Security</span>
+    <span class="ticker-item">Risk Assessment</span>
+    <span class="ticker-item">ISO 27001</span>
+    <span class="ticker-item">Security Awareness</span>
+    <span class="ticker-item">Deepfake Defense</span>
+    <span class="ticker-item">LLM Policy</span>
+    <span class="ticker-item">Startup Packages</span>
+    <span class="ticker-item">Incident Response</span>
+    <span class="ticker-item">Access Control</span>
+    <span class="ticker-item">AI Governance</span>
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section class="section services-sec" id="services">
+  <div class="sec-tag">What We Do</div>
+  <h2 class="sec-h">Comprehensive Security<br/>Services</h2>
+  <p class="sec-sub">Five specialized domains engineered to cover every dimension of your organization's cybersecurity posture.</p>
+  <div class="services-grid reveal">
+    <div class="srv-card" data-num="01">
+      <div class="srv-icon"><i class="fas fa-building-shield"></i></div>
+      <div class="srv-title">Governance, Risk & Compliance</div>
+      <div class="srv-desc">Build a resilient compliance foundation with internationally recognized frameworks tailored to your risk profile.</div>
+      <div class="srv-tags"><span class="stag">ISO 27001</span><span class="stag">NIST</span><span class="stag">Risk Register</span><span class="stag">SoA</span></div>
+    </div>
+    <div class="srv-card" data-num="02">
+      <div class="srv-icon"><i class="fas fa-file-shield"></i></div>
+      <div class="srv-title">Security Documentation</div>
+      <div class="srv-desc">End-to-end documentation from top-level policies to granular procedures — audit-ready and compliance-mapped.</div>
+      <div class="srv-tags"><span class="stag">Policy Drafting</span><span class="stag">Gap Analysis</span><span class="stag">GDPR</span></div>
+    </div>
+    <div class="srv-card" data-num="03">
+      <div class="srv-icon"><i class="fas fa-robot"></i></div>
+      <div class="srv-title">AI Security Consultancy</div>
+      <div class="srv-desc">Navigate the evolving AI threat landscape — LLM security, deepfake detection, and AI governance frameworks.</div>
+      <div class="srv-tags"><span class="stag">AI Risk</span><span class="stag">LLM Policy</span><span class="stag">Deepfake</span></div>
+    </div>
+    <div class="srv-card" data-num="04">
+      <div class="srv-icon"><i class="fas fa-chalkboard-user"></i></div>
+      <div class="srv-title">Awareness & Training</div>
+      <div class="srv-desc">Engaging workshops that transform employees into a human firewall against phishing, social engineering & AI threats.</div>
+      <div class="srv-tags"><span class="stag">Phishing Sim</span><span class="stag">Workshop</span><span class="stag">Cert</span></div>
+    </div>
+    <div class="srv-card" data-num="05">
+      <div class="srv-icon"><i class="fas fa-rocket"></i></div>
+      <div class="srv-title">Startup Security Packages</div>
+      <div class="srv-desc">Investor-ready policy bundles designed for early-stage companies. Build trust with clients from day one.</div>
+      <div class="srv-tags"><span class="stag">Bundle</span><span class="stag">Affordable</span><span class="stag">Scalable</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DELIVERABLES -->
+<section class="section del-sec" id="deliverables">
+  <div class="sec-tag" style="color:var(--blue)">Key Deliverables</div>
+  <h2 class="sec-h">What You Receive</h2>
+  <p class="sec-sub">Tangible, production-ready documentation your team can act on immediately.</p>
+  <div class="del-grid reveal">
+    <div class="del-card"><div class="del-icon"><i class="fas fa-file-contract"></i></div><div class="del-name">Information Security Policy</div><div class="del-desc">Comprehensive ISP aligned to ISO 27001 / NIST</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-magnifying-glass-chart"></i></div><div class="del-name">Risk Assessment Report</div><div class="del-desc">Identify, evaluate and prioritize organizational threats</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-list-check"></i></div><div class="del-name">Statement of Applicability</div><div class="del-desc">Control mapping tailored to your risk landscape</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-triangle-exclamation"></i></div><div class="del-name">Incident Response Plan</div><div class="del-desc">Step-by-step playbooks for breaches and incidents</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-lock"></i></div><div class="del-name">Access Control Policy</div><div class="del-desc">RBAC frameworks for employees and system access</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-brain"></i></div><div class="del-name">AI Risk Assessment</div><div class="del-desc">Security evaluation for AI/ML and LLM deployments</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-scroll"></i></div><div class="del-name">LLM Policy Documentation</div><div class="del-desc">Acceptable use and security policies for AI tools</div></div>
+    <div class="del-card"><div class="del-icon"><i class="fas fa-diagram-project"></i></div><div class="del-name">AI Governance Framework</div><div class="del-desc">Structured governance for responsible AI adoption</div></div>
+  </div>
+</section>
+
+<!-- TRAINING -->
+<section class="section train-sec" id="training">
+  <div class="sec-tag">Online Workshops</div>
+  <h2 class="sec-h">Security Awareness<br/>Training</h2>
+  <p class="sec-sub">Interactive, scenario-based workshops building lasting security habits across your entire workforce.</p>
+  <div class="train-grid reveal">
+    <div class="train-card"><div class="train-card-glow"></div><span class="train-emoji">🎣</span><div class="train-title">Phishing Awareness</div><div class="train-desc">Recognize and report phishing before damage is done.</div><ul class="train-list"><li>Live simulations</li><li>Red flag recognition</li><li>Email threat analysis</li><li>Reporting procedures</li></ul></div>
+    <div class="train-card"><div class="train-card-glow"></div><span class="train-emoji">🔐</span><div class="train-title">Password Security</div><div class="train-desc">Build strong authentication habits organization-wide.</div><ul class="train-list"><li>MFA implementation</li><li>Password manager usage</li><li>Credential hygiene</li><li>Policy enforcement</li></ul></div>
+    <div class="train-card"><div class="train-card-glow"></div><span class="train-emoji">🤖</span><div class="train-title">AI Threats Awareness</div><div class="train-desc">Defend against next-gen AI-powered attack vectors.</div><ul class="train-list"><li>Deepfake detection</li><li>AI social engineering</li><li>Voice cloning attacks</li><li>Safe AI tool usage</li></ul></div>
+    <div class="train-card"><div class="train-card-glow"></div><span class="train-emoji">👥</span><div class="train-title">Employee Security Training</div><div class="train-desc">Role-based modules for every level of your organization.</div><ul class="train-list"><li>Role-customized content</li><li>Progress tracking</li><li>Certification tracks</li><li>Quarterly refreshers</li></ul></div>
+  </div>
+</section>
+
+<!-- AI SECTION -->
+<section class="section ai-sec">
+  <div class="sec-tag" style="color:var(--cyan)">AI Security Specialization</div>
+  <h2 class="sec-h">Built for the<br/>AI Era</h2>
+  <p class="sec-sub">Specialized consultancy for the threats and governance challenges that come with AI adoption.</p>
+  <div class="ai-grid reveal">
+    <div class="ai-card"><span class="ai-card-icon">🧠</span><div class="ai-card-title">AI Risk Assessment</div><div class="ai-card-desc">Evaluate AI/ML systems for vulnerabilities, bias, and misuse risks in your environment</div></div>
+    <div class="ai-card"><span class="ai-card-icon">🎭</span><div class="ai-card-title">Deepfake Awareness</div><div class="ai-card-desc">Detection strategies and organizational response playbooks for synthetic media threats</div></div>
+    <div class="ai-card"><span class="ai-card-icon">📋</span><div class="ai-card-title">LLM Policy Documentation</div><div class="ai-card-desc">Acceptable use policies and security guidelines for safe LLM deployment at scale</div></div>
+    <div class="ai-card"><span class="ai-card-icon">⚖️</span><div class="ai-card-title">AI Governance Frameworks</div><div class="ai-card-desc">Structured governance for responsible, compliant AI adoption across your organization</div></div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="section why-sec">
+  <div class="sec-tag">Why Choose Us</div>
+  <h2 class="sec-h">Built for Real-World<br/>Security Challenges</h2>
+  <p class="sec-sub">We don't deliver generic templates. Every engagement is scoped and built around your actual risk environment.</p>
+  <div class="why-grid reveal">
+    <div class="why-item"><div class="why-num">01</div><div class="why-text"><h3>Tailored, Not Templated</h3><p>Every policy is custom-built for your organization's specific risks, industry, and compliance requirements.</p></div></div>
+    <div class="why-item"><div class="why-num">02</div><div class="why-text"><h3>AI-Era Expertise</h3><p>We specialize in emerging threats — deepfakes, LLM vulnerabilities, and AI governance — not legacy concerns only.</p></div></div>
+    <div class="why-item"><div class="why-num">03</div><div class="why-text"><h3>Startup-Friendly Pricing</h3><p>Scalable packages that grow with you. Enterprise-grade security doesn't require an enterprise budget.</p></div></div>
+    <div class="why-item"><div class="why-num">04</div><div class="why-text"><h3>Audit-Ready Deliverables</h3><p>Every output is structured for immediate use in audits, investor due diligence, and regulatory reviews.</p></div></div>
+  </div>
+</section>
+
+<!-- STARTUPS -->
+<section class="section start-sec" id="startups">
+  <div class="sec-tag">Special Package</div>
+  <h2 class="sec-h">Security Foundation<br/>for Startups</h2>
+  <p class="sec-sub" style="color:rgba(255,255,255,0.5)">Get investor-ready and client-trusted from day one — at a price that makes sense for early-stage companies.</p>
+  <div class="start-grid reveal">
+    <div class="start-item"><i class="fas fa-check-circle"></i> Starter Policy Bundle</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> BYOD Policy</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Remote Work Security</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Data Handling Policy</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Vendor Management Policy</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Acceptable Use Policy</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Onboarding Checklist</div>
+    <div class="start-item"><i class="fas fa-check-circle"></i> Incident Reporting Procedure</div>
+  </div>
+  <div style="margin-top:2.5rem;position:relative">
+    <a href="#contact" class="btn-holo btn-primary-h">
+      <i class="fas fa-rocket"></i> &nbsp;Get Startup Package
+    </a>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="section contact-sec" id="contact">
+  <div class="sec-tag" style="color:var(--blue)">Get In Touch</div>
+  <h2 class="sec-h">Start Your Security<br/>Journey Today</h2>
+  <p class="sec-sub">Book a free 30-minute consultation. We'll assess your posture and recommend the right path forward.</p>
+  <div class="contact-grid reveal">
+    <div class="contact-info">
+      <div class="ci-item">
+        <div class="ci-icon"><i class="fas fa-envelope"></i></div>
+        <div><div class="ci-label">Email</div><div class="ci-val"><a href="mailto:aisecretsol@gmail.com">aisecretsol@gmail.com</a></div></div>
+      </div>
+      <div class="ci-item">
+        <div class="ci-icon"><i class="fab fa-whatsapp"></i></div>
+        <div><div class="ci-label">WhatsApp</div><div class="ci-val"><a href="https://wa.me/923084310723">+92 308 4310723</a></div></div>
+      </div>
+      <div class="ci-item">
+        <div class="ci-icon"><i class="fab fa-linkedin"></i></div>
+        <div><div class="ci-label">LinkedIn</div><div class="ci-val"><a href="https://share.google/8lGZjK9El26qdejB7" target="_blank">AI Secret Sol on LinkedIn</a></div></div>
+      </div>
+      <div class="ci-item">
+        <div class="ci-icon"><i class="fas fa-globe"></i></div>
+        <div><div class="ci-label">Based In</div><div class="ci-val">Pakistan — Serving Clients Globally</div></div>
+      </div>
+    </div>
+    <form class="contact-form" onsubmit="handleSubmit(event)">
+      <div class="form-row">
+        <div class="fg"><label>Your Name</label><input type="text" placeholder="Muhammad Ali" required/></div>
+        <div class="fg"><label>Email</label><input type="email" placeholder="you@company.com" required/></div>
+      </div>
+      <div class="fg">
+        <label>Service Interested In</label>
+        <select>
+          <option value="">Select a service...</option>
+          <option>GRC — Governance, Risk & Compliance</option>
+          <option>Security Documentation Consultancy</option>
+          <option>AI Security Consultancy</option>
+          <option>Awareness & Training Workshops</option>
+          <option>Startup Security Package</option>
+          <option>Multiple / Not Sure</option>
+        </select>
+      </div>
+      <div class="fg"><label>Your Message</label><textarea placeholder="Describe your organization and security goals..."></textarea></div>
+      <button type="submit" class="btn-submit"><i class="fas fa-paper-plane"></i><span>Send Message</span></button>
+    </form>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <a href="#" class="footer-logo">
+    <img src="data:image/jpeg;base64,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" alt="AI Secret Sol"/>
+    <div class="footer-logo-text">AI <span>Secret</span> Sol</div>
+  </a>
+  <ul class="footer-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#deliverables">Deliverables</a></li>
+    <li><a href="#training">Training</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <p class="footer-copy">© 2025 AI Secret Sol. All rights reserved.</p>
+</footer>
+
+<script>
+// CURSOR
+const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring'),trail=document.getElementById('cur-trail');
+let mx=0,my=0,rx=0,ry=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function animRing(){rx+=(mx-rx)*.14;ry+=(my-ry)*.14;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)})();
+(function animTrail(){tx+=(mx-tx)*.07;ty+=(my-ty)*.07;trail.style.left=tx+'px';trail.style.top=ty+'px';requestAnimationFrame(animTrail)})();
+document.querySelectorAll('a,button,.srv-card,.del-card,.train-card,.ai-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.width='16px';cur.style.height='16px';ring.style.width='50px';ring.style.height='50px';ring.style.borderColor='var(--blue)'});
+  el.addEventListener('mouseleave',()=>{cur.style.width='8px';cur.style.height='8px';ring.style.width='36px';ring.style.height='36px';ring.style.borderColor='var(--blue)'});
+});
+
+// THREE.JS 3D METAVERSE BACKGROUND
+const canvas=document.getElementById('three-canvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setClearColor(0x000000,0);
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,.1,1000);
+camera.position.z=30;
+
+// Particles
+const pCount=1800;
+const pGeo=new THREE.BufferGeometry();
+const pPos=new Float32Array(pCount*3);
+const pColors=new Float32Array(pCount*3);
+for(let i=0;i<pCount;i++){
+  pPos[i*3]=(Math.random()-0.5)*120;
+  pPos[i*3+1]=(Math.random()-0.5)*120;
+  pPos[i*3+2]=(Math.random()-0.5)*120;
+  const r=Math.random();
+  if(r<0.5){pColors[i*3]=0.84;pColors[i*3+1]=0.15;pColors[i*3+2]=0.22} // red
+  else if(r<0.85){pColors[i*3]=0;pColors[i*3+1]=0.83;pColors[i*3+2]=1} // blue
+  else{pColors[i*3]=0;pColors[i*3+1]=1;pColors[i*3+2]=0.83} // cyan
+}
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pColors,3));
+const pMat=new THREE.PointsMaterial({size:.35,vertexColors:true,transparent:true,opacity:.7});
+const particles=new THREE.Points(pGeo,pMat);
+scene.add(particles);
+
+// Grid lines - horizontal
+const gridMat=new THREE.LineBasicMaterial({color:0x0a1a2e,transparent:true,opacity:.4});
+for(let i=-20;i<=20;i+=2){
+  const gGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-40,i,-20),new THREE.Vector3(40,i,-20)]);
+  scene.add(new THREE.Line(gGeo,gridMat));
+}
+for(let i=-40;i<=40;i+=2){
+  const gGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i,-20,-20),new THREE.Vector3(i,20,-20)]);
+  scene.add(new THREE.Line(gGeo,gridMat));
+}
+
+// Floating wireframe cubes
+const cubes=[];
+const cubeMats=[
+  new THREE.MeshBasicMaterial({color:0xD72638,wireframe:true,transparent:true,opacity:.15}),
+  new THREE.MeshBasicMaterial({color:0x00D4FF,wireframe:true,transparent:true,opacity:.12}),
+  new THREE.MeshBasicMaterial({color:0x00FFD4,wireframe:true,transparent:true,opacity:.1}),
+];
+for(let i=0;i<12;i++){
+  const size=Math.random()*4+1;
+  const geo=new THREE.BoxGeometry(size,size,size);
+  const cube=new THREE.Mesh(geo,cubeMats[i%3]);
+  cube.position.set((Math.random()-0.5)*60,(Math.random()-0.5)*40,(Math.random()-0.5)*30-5);
+  cube.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,Math.random()*Math.PI);
+  cube.userData={rx:Math.random()*.008-.004,ry:Math.random()*.008-.004,rz:Math.random()*.004-.002,floatSpeed:Math.random()*.5+.2,floatOffset:Math.random()*Math.PI*2};
+  scene.add(cube);
+  cubes.push(cube);
+}
+
+// Torus rings
+const toruses=[];
+const torusMats=[
+  new THREE.MeshBasicMaterial({color:0xD72638,wireframe:true,transparent:true,opacity:.2}),
+  new THREE.MeshBasicMaterial({color:0x00D4FF,wireframe:true,transparent:true,opacity:.18}),
+];
+for(let i=0;i<5;i++){
+  const geo=new THREE.TorusGeometry(Math.random()*5+3,.08,8,60);
+  const t=new THREE.Mesh(geo,torusMats[i%2]);
+  t.position.set((Math.random()-0.5)*50,(Math.random()-0.5)*30,(Math.random()-0.5)*20-5);
+  t.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,0);
+  t.userData={rx:Math.random()*.004,ry:Math.random()*.006};
+  scene.add(t);
+  toruses.push(t);
+}
+
+// Icosahedrons
+const icoMats=new THREE.MeshBasicMaterial({color:0x00D4FF,wireframe:true,transparent:true,opacity:.2});
+for(let i=0;i<4;i++){
+  const geo=new THREE.IcosahedronGeometry(Math.random()*3+1,0);
+  const ico=new THREE.Mesh(geo,icoMats);
+  ico.position.set((Math.random()-0.5)*50,(Math.random()-0.5)*30,-5);
+  ico.userData={rx:.003,ry:.005};
+  scene.add(ico);
+  cubes.push(ico);
+}
+
+let mouseX=0,mouseY=0;
+document.addEventListener('mousemove',e=>{mouseX=(e.clientX/window.innerWidth-.5)*.03;mouseY=(e.clientY/window.innerHeight-.5)*.03});
+
+const clock=new THREE.Clock();
+(function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  particles.rotation.y=t*.012;
+  particles.rotation.x=t*.006;
+  cubes.forEach(c=>{
+    c.rotation.x+=c.userData.rx||.003;
+    c.rotation.y+=c.userData.ry||.004;
+    if(c.userData.floatSpeed)c.position.y+=Math.sin(t*c.userData.floatSpeed+c.userData.floatOffset)*.008;
+  });
+  toruses.forEach(tr=>{tr.rotation.x+=tr.userData.rx;tr.rotation.y+=tr.userData.ry});
+  camera.position.x+=(mouseX-camera.position.x)*.03;
+  camera.position.y+=(-mouseY-camera.position.y)*.03;
+  camera.lookAt(scene.position);
+  renderer.render(scene,camera);
+})();
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// SCROLL REVEAL
+const revEls=document.querySelectorAll('.reveal');
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}})},{threshold:.1});
+revEls.forEach(el=>obs.observe(el));
+
+// FORM SUBMIT
+function handleSubmit(e){
+  e.preventDefault();
+  const btn=e.target.querySelector('.btn-submit');
+  btn.innerHTML='<i class="fas fa-check"></i><span>Message Sent!</span>';
+  btn.style.borderColor='var(--cyan)';btn.style.color='var(--cyan)';
+  setTimeout(()=>{
+    btn.innerHTML='<i class="fas fa-paper-plane"></i><span>Send Message</span>';
+    btn.style.borderColor='';btn.style.color='';e.target.reset();
+  },3000);
+}
+</script>
+</body>
+</html>
